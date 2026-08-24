@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>面试预约安排查看器</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>面试预约安排查看器</h1>
+    <div class="toolbar">
+      <label class="file-btn">
+        导入 XLSX 文件
+        <input type="file" id="fileInput" accept=".xlsx,.xls" />
+      </label>
+      <span class="file-name" id="fileName">未选择文件</span>
+      <button id="todayRouteBtn" class="route-btn" title="规划今日面试路线">🚇 今日路线</button>
+      <button id="prevMonth" class="nav-btn" title="上一月">‹</button>
+      <button id="nextMonth" class="nav-btn" title="下一月">›</button>
+      <span class="hint">列需包含：公司名称、面试地点、预约日期、时间、面试结果</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="legend" class="legend">
+      <span class="lg lg-weekend">周末</span>
+      <span class="lg lg-holiday">法定节假日</span>
+      <span class="lg lg-work">调休上班</span>
+      <span class="lg lg-has">有预约</span>
+    </div>
+    <div id="calendars" class="calendars"></div>
+    <div id="emptyTip" class="empty-tip">请先导入包含面试安排的 XLSX 文件。</div>
+  </main>
+
+  <!-- 悬浮提示 -->
+  <div id="tooltip" class="tooltip" style="display:none;"></div>
+
+  <!-- 点击弹窗 -->
+  <div id="modalMask" class="modal-mask" style="display:none;">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modalTitle">当日预约详情</span>
+        <button id="modalClose" class="modal-close">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 路线规划弹窗 -->
+  <div id="routeMask" class="modal-mask" style="display:none;">
+    <div class="modal route-modal">
+      <div class="modal-head">
+        <span id="routeTitle">当日路线规划（优先地铁）</span>
+        <button id="routeClose" class="modal-close">×</button>
+      </div>
+      <div class="modal-body route-body">
+        <div class="route-controls">
+          <label for="startInput">出发地：</label>
+          <input type="text" id="startInput" class="start-input" placeholder="请输入出发地址" />
+          <button id="locateBtn" class="locate-btn" title="获取当前位置">📍</button>
+          <button id="planBtn" class="plan-btn">规划路线</button>
+        </div>
+        <div id="routeMap" class="route-map"></div>
+        <div id="routeSteps" class="route-steps"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=20260824c"></script>
+  <!-- 屏蔽百度地图内部统计请求(miao.baidu.com/abdr)，避免 file:// 下的 CORS 报错；不影响地图/路线功能 -->
+  <script>
+    (function () {
+      var BLOCK = "miao.baidu.com/abdr";
+      var RealXHR = window.XMLHttpRequest;
+      function FakeXHR() {
+        var xhr = new RealXHR();
+        var _open = xhr.open;
+        xhr.open = function (method, url) {
+          this._blocked = (typeof url === "string" && url.indexOf(BLOCK) !== -1);
+          return _open.apply(this, arguments);
+        };
+        var _send = xhr.send;
+        xhr.send = function () {
+          if (this._blocked) { try { this.abort(); } catch (e) {} return; }
+          return _send.apply(this, arguments);
+        };
+        return xhr;
+      }
+      window.XMLHttpRequest = FakeXHR;
+      if (window.fetch) {
+        var _fetch = window.fetch;
+        window.fetch = function (input, init) {
+          var url = typeof input === "string" ? input : (input && input.url);
+          if (url && url.indexOf(BLOCK) !== -1) {
+            return Promise.resolve(new Response(null, { status: 200, statusText: "OK" }));
+          }
+          return _fetch.apply(this, arguments);
+        };
+      }
+    })();
+  </script>
+  <script type="text/javascript" src="https://api.map.baidu.com/api?v=3.0&ak=50BuIqZ7OSRTwfCir9cAGj0ZsklUQWRw&callback=onBaiduMapLoad"></script>
+</body>
+</html>
